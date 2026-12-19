@@ -85,6 +85,17 @@ dotnet publish src\SanSoft.VPNReconnect -c Release -r win-x64 --self-contained f
 
 Benötigt auf den Arbeitsplätzen die **.NET 10 Desktop Runtime**. Ohne Runtime: `--self-contained true -p:PublishSingleFile=true` (größere EXE).
 
+### GitHub Actions
+
+Der Workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) baut bei jedem Push und Pull Request auf `main` (oder von Hand unter *Actions → Build → Run workflow*) und stellt zwei Downloads bereit:
+
+| Artefakt | Inhalt |
+|---|---|
+| `SanSoft.VPNReconnect-win-x64` | framework-abhängig, klein; braucht die .NET 10 Desktop Runtime |
+| `SanSoft.VPNReconnect-win-x64-selfcontained` | eine einzelne komprimierte EXE (≈ 50 MB), läuft ohne installierte Runtime |
+
+Beide enthalten die `appsettings.json` mit den Standardwerten.
+
 ## Testen
 
 1. **Normalbetrieb:** VPN verbinden, App starten → Icon grün, im Protokoll „in Ordnung, … antwortet“.

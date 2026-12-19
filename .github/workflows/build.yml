@@ -1,8 +1,11 @@
 name: Build
 
+# Push auf main / Pull Request: bauen und Artefakte bereitstellen.
+# Tag v* (z. B. v1.2.0): zusätzlich ein GitHub-Release mit beiden ZIP-Dateien anlegen.
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,16 +32,24 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # Bei einem Tag v1.2.3 bekommt die EXE die Version 1.2.3, sonst gilt <Version> aus der .csproj
+      - name: Version aus dem Tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          "VERSION_ARGS=-p:Version=$version" >> $env:GITHUB_ENV
+
       - name: Build
-        run: dotnet build SanSoft.VPNReconnect.slnx -c Release
+        run: dotnet build SanSoft.VPNReconnect.slnx -c Release ${{ env.VERSION_ARGS }}
 
       # Klein, braucht auf dem Arbeitsplatz die .NET 10 Desktop Runtime
       - name: Publish (framework-abhängig)
-        run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained false -o publish/framework-dependent
+        run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained false ${{ env.VERSION_ARGS }} -o publish/framework-dependent
 
       # Eine einzelne EXE, läuft ohne installierte Runtime (komprimiert ≈ 50 MB statt ≈ 115 MB)
       - name: Publish (eigenständige Einzel-EXE)
-        run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/self-contained
+        run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true ${{ env.VERSION_ARGS }} -o publish/self-contained
 
       - name: Artefakt hochladen (framework-abhängig)
         uses: actions/upload-artifact@v4
@@ -53,3 +64,50 @@ jobs:
           name: SanSoft.VPNReconnect-win-x64-selfcontained
           path: publish/self-contained
           if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Artefakte holen
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: ZIP-Dateien packen
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          (cd artifacts/SanSoft.VPNReconnect-win-x64 && zip -r "../../dist/SanSoft.VPNReconnect-$version-win-x64.zip" .)
+          (cd artifacts/SanSoft.VPNReconnect-win-x64-selfcontained && zip -r "../../dist/SanSoft.VPNReconnect-$version-win-x64-selfcontained.zip" .)
+          ls -la dist
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # Tags mit Bindestrich (v1.2.0-beta1) werden als Vorabversion markiert
+          prerelease=""
+          if [[ "$version" == *-* ]]; then prerelease="--prerelease"; fi
+          cat > notes.md <<EOF
+          ## Downloads
+
+          | Datei | Für |
+          |---|---|
+          | \`SanSoft.VPNReconnect-$version-win-x64.zip\` | Arbeitsplätze mit installierter **.NET 10 Desktop Runtime** (klein) |
+          | \`SanSoft.VPNReconnect-$version-win-x64-selfcontained.zip\` | Arbeitsplätze ohne .NET – eine einzelne EXE (≈ 50 MB) |
+
+          ZIP entpacken, bei Bedarf \`appsettings.json\` anpassen (Standardwerte für alle Arbeitsplätze), \`SanSoft.VPNReconnect.exe\` starten.
+          EOF
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --verify-tag \
+            --title "SanSoft VPN-Reconnect $version" \
+            --notes-file notes.md \
+            --generate-notes \
+            $prerelease

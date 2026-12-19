@@ -96,6 +96,18 @@ Der Workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) baut b
 
 Beide enthalten die `appsettings.json` mit den Standardwerten.
 
+**Release erstellen:** `<Version>` in der `.csproj` anheben, committen und einen Tag `v<Version>` pushen:
+
+```powershell
+git tag v1.0.1
+```
+
+```powershell
+git push origin v1.0.1
+```
+
+Der Workflow baut dann mit dieser Versionsnummer und legt unter *Releases* ein Release mit beiden Varianten als ZIP an (`SanSoft.VPNReconnect-<Version>-win-x64.zip` und `…-win-x64-selfcontained.zip`), samt automatisch erzeugten Änderungsnotizen. Tags mit Bindestrich (z. B. `v1.1.0-beta1`) werden als Vorabversion markiert.
+
 ## Testen
 
 1. **Normalbetrieb:** VPN verbinden, App starten → Icon grün, im Protokoll „in Ordnung, … antwortet“.

@@ -25,10 +25,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: .NET 10 SDK einrichten
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -52,14 +52,14 @@ jobs:
         run: dotnet publish ${{ env.PROJECT }} -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true ${{ env.VERSION_ARGS }} -o publish/self-contained
 
       - name: Artefakt hochladen (framework-abhängig)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SanSoft.VPNReconnect-win-x64
           path: publish/framework-dependent
           if-no-files-found: error
 
       - name: Artefakt hochladen (eigenständig)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SanSoft.VPNReconnect-win-x64-selfcontained
           path: publish/self-contained
@@ -74,7 +74,7 @@ jobs:
 
     steps:
       - name: Artefakte holen
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <RootNamespace>SanSoft.VPNReconnect</RootNamespace>
+    <AssemblyName>SanSoft.VPNReconnect</AssemblyName>
+    <Company>SanSoft</Company>
+    <Product>SanSoft VPN-Reconnect</Product>
+    <Description>Überwacht eine Windows-VPN-Verbindung und baut sie bei Ausfall automatisch neu auf.</Description>
+    <Version>1.0.0</Version>
+    <!-- Erzeugt mit tools/MakeAppIcon.cs -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="app.ico" LogicalName="SanSoft.VPNReconnect.app.ico" />
+  </ItemGroup>
+
+</Project>
